@@ -165,7 +165,11 @@
     if (opener?.isConnected && !opener.closest('[inert]')) opener.focus();
     else saveBtn.focus();
   }
+  function isImeKey(event) {
+    return event.isComposing || event.keyCode === 229;
+  }
   document.addEventListener('keydown', event => {
+    if (isImeKey(event)) return;
     const dialog = document.querySelector('.modal-backdrop.active');
     if (!dialog) return;
     if (event.key === 'Escape') {
@@ -1993,11 +1997,10 @@
 
   // Enter key to confirm
   nameEditInput.addEventListener('keydown', (e) => {
+    if (isImeKey(e)) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       nameEditSaveBtn.click();
-    } else if (e.key === 'Escape') {
-      closeNameEditModal();
     }
   });
 
@@ -2043,11 +2046,6 @@
   helpOkBtn.addEventListener('click', closeHelpModal);
   helpModal.addEventListener('click', (e) => {
     if (e.target === helpModal) closeHelpModal();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && helpModal.classList.contains('active')) {
-      closeHelpModal();
-    }
   });
 
   // Perform save (overwrite or save as new)

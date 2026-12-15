@@ -29,3 +29,34 @@ test('external scripts have SRI and runtime CSS is local', () => {
   assert.match(html, /script-src 'self' https:\/\/cdnjs\.cloudflare\.com;/);
   assert.doesNotMatch(html, /unsafe-eval/);
 });
+
+test('IME candidate keys neither close the dialog nor save a new name', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  let capture, keydown, saves = 0, closes = 0;
+  const context = {
+    document: {
+      addEventListener(type, fn) { capture = fn; },
+      querySelector() { return {}; }
+    },
+    nameEditInput: {addEventListener(type, fn) { keydown = fn; }},
+    nameEditSaveBtn: {click() { saves++; }},
+    modalBackdrop: {}, closeDialog() { closes++; }
+  };
+  const captureCode = app.slice(app.indexOf('function isImeKey'));
+  const nameCode = app.slice(app.indexOf("nameEditInput.addEventListener('keydown'"));
+  require('node:vm').runInNewContext(
+    captureCode.split('}, true);')[0] + '}, true);\n' + nameCode.split('\n  });')[0] + '\n  });', context);
+  for (const key of ['Enter', 'Escape']) {
+    for (const flags of [{isComposing: true}, {keyCode: 229}]) {
+      const event = {key, ...flags, preventDefault: assert.fail, stopImmediatePropagation: assert.fail};
+      capture(event);
+      keydown(event);
+    }
+  }
+  assert.equal(closes, 0);
+  assert.equal(saves, 0);
+  keydown({key: 'Enter', preventDefault() {}});
+  capture({key: 'Escape', preventDefault() {}, stopImmediatePropagation() {}});
+  assert.equal(saves, 1);
+  assert.equal(closes, 1);
+});
